@@ -20,6 +20,14 @@ const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 const inName = readdirSync(inputDir).find((f) => f.endsWith(".in")) as string;
 const data = readFileSync(join(inputDir, inName));
 
+// One radii buffer, grown to the longest line seen and reused for every
+// line after that, so a 20,000-line case allocates it only a few times.
+let radii = new Int32Array(0);
+function radiiFor(n: number): Int32Array {
+  if (radii.length < n) radii = new Int32Array(n);
+  return radii;
+}
+
 // Longest palindromic substring length of data[start .. start+n).
 // d1[i] = radius count of odd palindromes centred at i (length 2*d1[i]-1)
 // d2[i] = radius count of even palindromes centred between i-1 and i
@@ -82,23 +90,21 @@ function longest(data: Buffer, start: number, n: number, d: Int32Array): number 
 // Split into lines at LF. A trailing LF ends the last line; the empty
 // piece after it is not a line. An empty file holds no lines.
 const answers: string[] = [];
-let d = new Int32Array(0);
 let lineStart = 0;
+function answerLine(start: number, n: number): void {
+  answers.push(String(longest(data, start, n, radiiFor(n))));
+}
 for (let i = 0; i <= data.length; i++) {
   if (i === data.length) {
     if (lineStart < data.length) {
       // Final line without a trailing LF (not expected per the rules,
       // but answer it rather than dropping it).
-      const n = data.length - lineStart;
-      if (d.length < n) d = new Int32Array(n);
-      answers.push(String(longest(data, lineStart, n, d)));
+      answerLine(lineStart, data.length - lineStart);
     }
     break;
   }
   if (data[i] === 10) {
-    const n = i - lineStart;
-    if (d.length < n) d = new Int32Array(n);
-    answers.push(String(longest(data, lineStart, n, d)));
+    answerLine(lineStart, i - lineStart);
     lineStart = i + 1;
   }
 }
