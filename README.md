@@ -17,4 +17,7 @@ answers 0; case, spaces and punctuation count as written.
 How it works: Manacher's algorithm, linear time per line, in its
 two-array form (odd and even radii) over the raw bytes. No sentinel
 or separator characters are inserted, so lines containing `^`, `#`
-or `$` need no special handling.
+or `$` need no special handling. One radii buffer is grown to the
+longest line seen and reused after that, and each scan stops early
+once a palindrome spans the whole line, since no longer answer is
+possible.
